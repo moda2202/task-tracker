@@ -1,267 +1,145 @@
-const appName = "Task Tracker";
+// ========================================
+// Data
+// ========================================
 
-const appVersion = "1.0.0";
+const tasks: string[] = [
+    "Learn TypeScript",
+    "Practice CSS",
+    "Learn Git",
+    "Update portfolio",
+    "Read documentation"
+];
 
-const newTask = "Learn TypeScript";
+// ========================================
+// Functions
+// ========================================
 
+// Check if a task exists in the array
+function taskExists(title: string): boolean {
+    return tasks.includes(title);
+}
 
+// Add new task title to the array
+function addTask(title: string): void {
+    // trim to remove the spaces
+    const trimmedTitle = title.trim();
 
-const tasks: string[] = ["Learn TypeScript"," ","Practice CSS","Learn Git","","Update portfolio","Read documentation", ""];
-
-const taskDescription = "Practice TypeScript fundamentals" ;
-
-const displayTitle = newTask || "Untitled task";
-
-const displayDescription = taskDescription || "No description provided";
-
-const percentageBase = 100;
-
-const priority: number = 3;
-
-const estimatedMinutes: number = 60;
-
-const  spentMinutes = 1;
-
-const  isCompleted = false;
-
-
-const priorityWarningMessage = "Warning: This task has high priority!";
-const exceededTimeWarningMessage = "Warning: Estimated time exceeded!";
-const noEstimatedTimeWarningMessage = "Warning: No estimated time remaining!";
-const taskCompletedMessage = "Great job! This task is completed";
-
-
-
-// Add new task title to the array 
-if(newTask.length < 1){
-    if(!tasks.includes(newTask)){
-        tasks.push(newTask);
-        console.log(`Task added: ${newTask}`)
-    }else{
-        console.log(`The ${newTask} Task already exists!`);
+    if (trimmedTitle === "") {
+        console.log("Task title cannot be empty!");
+        return;
     }
-}else {
-    console.log("The Task title cannot be empty")
+
+    if (taskExists(trimmedTitle)) {
+        console.log("Task already exists!");
+        return;
+    }
+
+    tasks.push(trimmedTitle);
+    console.log(`Task added: ${trimmedTitle}`);
 }
 
 // Remove a task from the array according to its index
-const taskToRemove = "learn Typescript";
-const index = tasks.indexOf(taskToRemove);
+function removeTask(title: string): void {
+    const index = tasks.indexOf(title);
 
-if (index !== -1) {
-    tasks.splice(index, 1);
-    console.log(`Task removed: ${taskToRemove}`);
-} else {
-    console.log("Task not found!");
-}
-
-
-// Search for a specific task 
-const searchTask = "Learn Git";
-
-console.log(`\nSearch: ${searchTask}`);
-
-if (tasks.includes(searchTask)) {
-    console.log("Result: Task found!");
-} else {
-    console.log("Result: Task not found!");
-}
-
-
-
-
-// Display all tasks in the array, and their counts
-console.log(`
-===========================================
-            TASK TRACKER
-===========================================
-`);
-
-let taskCount = 0;
-
-for (let i = 0; i < tasks.length; i++) {
-    const task = tasks[i].trim();
-
-    if (task === "") {
-        continue;
+    if (index === -1) {
+        console.log("Task not found!");
+        return;
     }
 
-    taskCount++;
-    console.log(`${taskCount}. ${task}`);
+    tasks.splice(index, 1);
+    console.log(`Task removed: ${title}`);
 }
 
-if (taskCount === 0) {
-    console.log("No tasks available.");
+function getTaskCount(taskList: string[] = tasks): number {
+    return taskList.length;
 }
 
-console.log(`
+function searchTasks(query: string): string[] {
+    const searchText = query.toLowerCase();
+    return tasks.filter(task => task.toLowerCase().includes(searchText));
+}
+
+function getSortedTasks(): string[] {
+    return tasks.toSorted();
+}
+
+// Display all tasks in the array, and their counts
+function displayTasks(taskList: string[] = tasks): void {
+    const taskCount = getTaskCount(taskList);
+
+    console.log(`
+================================
+          TASK TRACKER
+================================
+`);
+
+    if (taskCount === 0) {
+        console.log("No tasks available.");
+    }
+
+    taskList.forEach((task, index) => {
+        console.log(`${index + 1}. ${task}`);
+    });
+
+    console.log(`
 --------------------------------
 Total tasks: ${taskCount}
 ================================
 `);
-
-
-// Display array information in reverse
-console.log(`
-===========================================
-        Reversed array
-===========================================`)
-for (let i = 1; i <= tasks.length; i++) {
-    const task = tasks[tasks.length - i].trim();
-
-    if (task === "") {
-        continue;
-    }
-
-    console.log(task);
 }
 
-console.log("================================\n\n")
+function getBackup(): string[] {
+    return [...tasks];
+}
 
+function clearTasks(): void {
+    tasks.splice(0, tasks.length);
+    console.log("All tasks removed!");
+}
 
+// ========================================
+// Application
+// ========================================
 
 // Display information and avoid empty elements
-console.log(`
-===========================================
-    Avoid empty elements in the array
-===========================================
-`)
-for(let i= 0 ; i < tasks.length; i++){
-    // trim to remove the spaces
-    if(tasks[i].trim() === ""){
-        continue
-    }
-    console.log(tasks[i])
-}
+addTask("Learn React");
+addTask("Learn React");
+addTask("");
+addTask("   ");
+addTask("  Learn Python  ");
+addTask("Learn Git");
 
-console.log("================================\n\n")
+// Search before removing Practice CSS
+displayTasks(searchTasks("learn"));
+console.log(searchTasks("LEARN"));
+console.log(searchTasks("css"));
+console.log(searchTasks("portfolio"));
+console.log(searchTasks("something"));
 
+removeTask("Practice CSS");
+removeTask("Learn Java");
 
+console.log(taskExists("Learn Git"));
+console.log(taskExists("Learn Java"));
 
-// Create new array with the first 3 elements without the empty
-console.log(`
-===========================================
-    New array with the first 3 elements
-===========================================
-`)
+displayTasks();
+console.log(`Total tasks: ${getTaskCount()}`);
 
-const newArray: string[] = tasks.filter(task => task.trim() !== "").slice(0, 3);
-for(let task of newArray ){
-    console.log(task);
-} 
+const sortedTasks = getSortedTasks();
+console.log("Original tasks:", tasks);
+console.log("Sorted tasks:");
+displayTasks(sortedTasks);
 
-console.log("================================\n\n")
+const backupTasks = getBackup();
+backupTasks.push("Backup task");
+console.log("Original tasks:", tasks);
+console.log("Backup tasks:", backupTasks);
 
+clearTasks();
+displayTasks();
 
-// Display the first and last element after check if the array is empty
-console.log(`
-===========================================
-    Display the first and last element
-===========================================
-`)
+addTask("Learn TypeScript");
+addTask("Learn Git");
+displayTasks();
 
-const nonEmptyTasks = tasks.filter(task => task.trim() !== "");
-
-if (nonEmptyTasks.length > 0) {
-    console.log("First task:", nonEmptyTasks[0]);
-    console.log("Last task:", nonEmptyTasks[nonEmptyTasks.length - 1]);
-} else {
-    console.log("No tasks to display.");
-}
-
-
-console.log("================================\n\n")
-
-
-const backupTasks: string[] = nonEmptyTasks.slice(0, 2);
-
-if (!backupTasks.includes("Learn Python")){
-    backupTasks.push("Learn Python");
-}
-
-console.log(tasks);
-console.log(backupTasks);
-
-
-if (estimatedMinutes <= 0) {
-    console.log("The estimated time must be greater than zero.");
-
-} else if (spentMinutes < 0) {
-    console.log("The spent time cannot be negative.");
-
-} else {
-
-   const remainingMinutes = estimatedMinutes - spentMinutes;
-
-    const hasExceededTime = remainingMinutes < 0;
-
-    const displayRemainingMinutes = hasExceededTime ? 0 : remainingMinutes;
-
-    const exceededTime = hasExceededTime ? -remainingMinutes : 0;
-
-    const percentage = (spentMinutes / estimatedMinutes) * percentageBase;
-
-    let taskStatus: string;
-
-    if (isCompleted) {
-        taskStatus = "Completed";
-    } else if (spentMinutes > 0) {
-        taskStatus = "In progress";
-    } else {
-        taskStatus = "Not started";
-    }
-
-    let priorityLabel: string;
-
-    switch (priority) {
-        case 1:
-            priorityLabel = "Low";
-            break;
-        case 2 :
-            priorityLabel = "Medium";
-            break;
-        case 3 :
-            priorityLabel = "High";
-            break;
-        default:
-            priorityLabel = "Unknown";
-    }
-
-
-    console.log(`
-================================
-${appName} - ${appVersion}
-================================
-
-Title: ${displayTitle}
-Description: ${displayDescription}
-
-Priority: ${priorityLabel}
-Status: ${taskStatus}
-
---------------------------------
-Time information
---------------------------------
-
-Estimated time: ${estimatedMinutes} minutes
-Spent time: ${spentMinutes} minutes
-Remaining time: ${displayRemainingMinutes} minutes
-Exceeded time: ${exceededTime} minutes
-Time used: ${percentage}% `);
-
-
-    if (priority === 3 && !isCompleted) {
-        console.log(priorityWarningMessage);
-    }
-
-    if (hasExceededTime) {
-        console.log(exceededTimeWarningMessage);
-    } else if (remainingMinutes === 0 && !isCompleted) {
-        console.log(noEstimatedTimeWarningMessage);
-    }
-
-    if (isCompleted) {
-        console.log(taskCompletedMessage);
-    }
-
-}
