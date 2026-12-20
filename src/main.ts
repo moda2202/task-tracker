@@ -22,6 +22,7 @@ interface Task  {
 // ========================================
 
 const tasks: Task[] = [];
+let editingTaskId: string | null = null;
 
 // ========================================
 // DOM Elements
@@ -31,23 +32,45 @@ const searchInput = document.querySelector<HTMLInputElement>("#task-search");
 const statusFilter = document.querySelector<HTMLSelectElement>("#status-filter");
 const priorityFilter = document.querySelector<HTMLSelectElement>("#priority-filter");
 
+const form = document.querySelector<HTMLFormElement>("#task-form");
+const formSection = document.querySelector<HTMLElement>("#task-form-section");
+const formHeading = document.querySelector("#form-heading");
+const titleInput = document.querySelector<HTMLInputElement>("#task-title");
+const descriptionInput = document.querySelector<HTMLTextAreaElement>("#task-description");
+const priorityInput = document.querySelector<HTMLSelectElement>("#task-priority");
+const estimatedMinutesInput = document.querySelector<HTMLInputElement>("#task-estimated-minutes");
+
 // ========================================
 // Functions
 // ========================================
 
 
-function validateTask(title: string, estimatedMinutes: number): boolean{
-    const trimmedTitle = title.trim();
-    if (trimmedTitle === "") {
-        console.log("Task title cannot be empty!");
-        return false;
+function validateTask(
+    title: string,
+    estimatedMinutes: number,
+    description?: string
+): string | null {
+    if (title.trim() === "") {
+        return "Task title cannot be empty!";
     }
 
-    if (!Number.isFinite(estimatedMinutes) || estimatedMinutes <= 0) {
-        console.log("Estimated time must be a finite number greater than zero!");
-        return false;
+    if (title.trim().length > 80) {
+        return "Task title cannot exceed 80 characters!";
     }
-    return true;
+
+    if (description && description.trim().length > 300) {
+        return "Description cannot exceed 300 characters!";
+    }
+
+    if (
+        !Number.isFinite(estimatedMinutes) ||
+        estimatedMinutes <= 0 ||
+        !Number.isInteger(estimatedMinutes)
+    ) {
+        return "Estimated time must be a positive whole number!";
+    }
+
+    return null;
 }
 
 function addTask(
@@ -56,10 +79,9 @@ function addTask(
     estimatedMinutes: number,
     description?: string
 ): Task | undefined {
-    
-    
-    if(!validateTask(title, estimatedMinutes)){
-        return undefined
+    const validationError = validateTask(title, estimatedMinutes, description);
+    if (validationError !== null) {
+        return undefined;
     }
     const trimmedTitle = title.trim();
     const task: Task = {
@@ -100,8 +122,8 @@ function updateTask(
     }
 
     // Validate all changes before updating the existing task.
-   
-     if(!validateTask(title, estimatedMinutes)){
+    const validationError = validateTask(title, estimatedMinutes, description);
+    if (validationError !== null) {
         return;
     }
     const trimmedTitle = title.trim();
@@ -231,6 +253,71 @@ function getBackup(): Task[] {
 // Rendering
 // ========================================
 
+function showFormError(message: string): void {
+    const errorElement = document.querySelector("#form-error");
+    if (errorElement) {
+        errorElement.textContent = message;
+    }
+}
+
+function showFeedback(message: string): void {
+    const feedbackElement = document.querySelector("#app-feedback");
+    if (feedbackElement) {
+        feedbackElement.textContent = message;
+    }
+}
+
+function updateCharacterCounters(): void {
+    const titleCounter = document.querySelector("#title-counter");
+    const descriptionCounter = document.querySelector("#description-counter");
+
+    if (titleInput && titleCounter) {
+        titleCounter.textContent = `${titleInput.value.length} / 80 characters`;
+    }
+
+    if (descriptionInput && descriptionCounter) {
+        descriptionCounter.textContent = `${descriptionInput.value.length} / 300 characters`;
+    }
+}
+
+function openTaskForm(task?: Task): void {
+    if (!form || !formSection || !formHeading || !titleInput ||
+        !descriptionInput || !priorityInput || !estimatedMinutesInput) {
+        return;
+    }
+
+    form.reset();
+    showFormError("");
+    showFeedback("");
+
+    if (task) {
+        editingTaskId = task.id;
+        formHeading.textContent = "Edit task";
+        titleInput.value = task.title;
+        descriptionInput.value = task.description ?? "";
+        priorityInput.value = task.priority;
+        estimatedMinutesInput.valueAsNumber = task.estimatedMinutes;
+    } else {
+        editingTaskId = null;
+        formHeading.textContent = "New task";
+    }
+
+    updateCharacterCounters();
+    formSection.hidden = false;
+    titleInput.focus();
+}
+
+function closeTaskForm(): void {
+    editingTaskId = null;
+
+    if (form && formSection) {
+        form.reset();
+        showFormError("");
+        updateCharacterCounters();
+        formSection.hidden = true;
+    }
+}
+
 function createTaskCard(task: Task): HTMLLIElement {
     const taskCard = document.createElement("li");
     taskCard.classList.add("task-card");
@@ -330,6 +417,16 @@ function createTaskCard(task: Task): HTMLLIElement {
     });
 
 
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Edit";
+    editButton.classList.add("button");
+    editButton.setAttribute("aria-label", `Edit ${task.title}`);
+
+    editButton.addEventListener("click", () => {
+        openTaskForm(task);
+    });
+
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.classList.add("button", "button-danger")
@@ -341,7 +438,7 @@ function createTaskCard(task: Task): HTMLLIElement {
     });
 
 
-    actions.append(statusSelect, deleteButton);
+    actions.append(statusSelect, editButton, deleteButton);
     taskCard.append(actions);
 
 
@@ -406,7 +503,84 @@ function renderApp (): void {
 // Event handling
 // ========================================
 
+function initializeFormEvents(): void {
+    const newTaskButton = document.querySelector<HTMLButtonElement>("#new-task-button");
+    const cancelTaskButton = document.querySelector<HTMLButtonElement>("#cancel-task-button");
+
+    if (!form || !formSection || !titleInput || !descriptionInput ||
+        !priorityInput || !estimatedMinutesInput) {
+        return;
+    }
+
+    if (newTaskButton) {
+        newTaskButton.disabled = false;
+        newTaskButton.addEventListener("click", () => {
+            openTaskForm();
+        });
+    }
+
+    cancelTaskButton?.addEventListener("click", closeTaskForm);
+    titleInput.addEventListener("input", updateCharacterCounters);
+    descriptionInput.addEventListener("input", updateCharacterCounters);
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !formSection.hidden) {
+            closeTaskForm();
+        }
+    });
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        showFormError("");
+        showFeedback("");
+
+        const title = titleInput.value.trim();
+        const description = descriptionInput.value.trim();
+        const priority = priorityInput.value;
+        const estimatedMinutes = estimatedMinutesInput.valueAsNumber;
+
+        if (priority !== "low" && priority !== "medium" && priority !== "high") {
+            showFormError("Invalid priority!");
+            return;
+        }
+
+        const validationError = validateTask(title, estimatedMinutes, description);
+        if (validationError !== null) {
+            showFormError(validationError);
+            return;
+        }
+
+        let feedbackMessage: string;
+
+        if (editingTaskId !== null) {
+            const existingTask = getTaskById(editingTaskId);
+            if (!existingTask) {
+                showFormError("Task not found!");
+                return;
+            }
+
+            updateTask(editingTaskId, title, priority, estimatedMinutes, description);
+            feedbackMessage = "Task updated successfully!";
+        } else {
+            const task = addTask(title, priority, estimatedMinutes, description);
+            if (!task) {
+                showFormError("Could not create task!");
+                return;
+            }
+
+            feedbackMessage = "Task created successfully!";
+        }
+
+        renderApp();
+        closeTaskForm();
+        showFeedback(feedbackMessage);
+    });
+
+    updateCharacterCounters();
+}
+
 function initializeEvents(): void {
+    initializeFormEvents();
 
     if (!searchInput || !statusFilter || !priorityFilter){
         return

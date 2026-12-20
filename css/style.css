@@ -68,6 +68,33 @@ textarea { resize: vertical; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .form-error { color: #a51d2d; }
 .form-error:empty { display: none; }
+
+.character-counter {
+    display: block;
+    margin-block-start: 0.25rem;
+    color: #64748b;
+    font-size: 0.75rem;
+    text-align: end;
+}
+
+.app-feedback {
+    color: #166534;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.app-feedback:not(:empty) {
+    margin-block-start: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #bbf7d0;
+    border-radius: 0.5rem;
+    background-color: #f0fdf4;
+}
+
+.app-feedback:empty {
+    margin: 0;
+}
+
 .site-footer { padding-block: 12px 32px; color: var(--muted); font-size: .8rem; }
 .skip-link { position: absolute; top: 8px; left: 8px; transform: translateY(-200%); padding: 10px; background: white; color: var(--primary); z-index: 10; }
 .skip-link:focus { transform: none; }
