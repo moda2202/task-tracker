@@ -4,9 +4,10 @@
   "description": "A simple task tracker built with TypeScript",
   "main": "index.js",
   "scripts": {
-  "build": "tsc",
-  "start": "node dist/main.js",
-  "watch": "tsc --watch"
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/main.js",
+    "watch": "tsc --watch"
   },
   "keywords": [],
   "author": "Firas Darwich",

@@ -24,6 +24,14 @@ interface Task  {
 const tasks: Task[] = [];
 
 // ========================================
+// DOM Elements
+// ========================================
+
+const searchInput = document.querySelector<HTMLInputElement>("#task-search");
+const statusFilter = document.querySelector<HTMLSelectElement>("#status-filter");
+const priorityFilter = document.querySelector<HTMLSelectElement>("#priority-filter");
+
+// ========================================
 // Functions
 // ========================================
 
@@ -151,6 +159,24 @@ function searchTasks(query: string): Task[] {
     return tasks.filter(task => task.title.toLowerCase().includes(searchText));
 }
 
+function getVisibleTasks(): Task[] {
+    const searchText = searchInput?.value ?? "";
+    const selectedStatus = statusFilter?.value ?? "all";
+    const selectedPriority = priorityFilter?.value ?? "all";
+
+    let visibleTasks = searchTasks(searchText);
+
+    if (selectedStatus !== "all") {
+        visibleTasks = visibleTasks.filter(task => task.status === selectedStatus);
+    }
+
+    if (selectedPriority !== "all") {
+        visibleTasks = visibleTasks.filter(task => task.priority === selectedPriority);
+    }
+
+    return visibleTasks;
+}
+
 function getTasksByStatus( status: TaskStatus) : Task[] {
     return tasks.filter(task => task.status === status );
 }
@@ -274,6 +300,52 @@ function createTaskCard(task: Task): HTMLLIElement {
 
     taskCard.append(time);
 
+    const actions = document.createElement("div");
+    actions.classList.add("task-actions");
+
+    const statusSelect = document.createElement("select");
+
+    const statuses: TaskStatus[] = ["todo", "in-progress", "completed"];
+
+    statuses.forEach((status) => {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = getStatusLabel(status);
+        statusSelect.append(option);
+    });
+
+    statusSelect.value = task.status;
+
+    statusSelect.addEventListener("change", () => {
+    const newStatus = statusSelect.value;
+
+    if (
+        newStatus === "todo" ||
+        newStatus === "in-progress" ||
+        newStatus === "completed"
+    ) {
+        updateTaskStatus(task.id, newStatus);
+        renderApp();
+    }
+    });
+
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.classList.add("button", "button-danger")
+    deleteButton.textContent = "Delete";
+
+    deleteButton.addEventListener("click", () => {
+        removeTask(task.id);
+        renderApp();
+    });
+
+
+    actions.append(statusSelect, deleteButton);
+    taskCard.append(actions);
+
+
+
     return taskCard;
 }
 
@@ -307,9 +379,11 @@ function renderStatistics(): void {
 
     const completedTasks = getTasksByStatus("completed").length;
     const completedElement = document.querySelector("#completed-tasks");
-
-
-    if (!totalElement || !todoElement || !inProgressElement || !completedElement){
+    const completionRateElement = document.querySelector("#completion-rate");
+    const progressElement = document.querySelector<HTMLProgressElement>("#completion-progress");
+    const completionRate = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100 );
+    
+    if (!totalElement || !todoElement || !inProgressElement || !completedElement || !completionRateElement || !progressElement){
         return
     }
 
@@ -318,6 +392,33 @@ function renderStatistics(): void {
     todoElement.textContent = String(todoTasks);
     inProgressElement.textContent = String(inProgressTasks);
     completedElement.textContent = String(completedTasks);
+    completionRateElement.textContent = `${completionRate}%`;
+    progressElement.value = completionRate;
+}
+
+
+function renderApp (): void {
+    renderTasks(getVisibleTasks());
+    renderStatistics();
+}
+
+// ========================================
+// Event handling
+// ========================================
+
+function initializeEvents(): void {
+
+    if (!searchInput || !statusFilter || !priorityFilter){
+        return
+    }
+    searchInput.disabled = false;
+    statusFilter.disabled = false;
+    priorityFilter.disabled = false;
+
+    searchInput.addEventListener("input", renderApp);
+    statusFilter.addEventListener("change", renderApp);
+    priorityFilter.addEventListener("change", renderApp);
+
 }
 
 // ========================================
@@ -353,5 +454,5 @@ if (gitTask) {
 
 
 
-renderTasks();
-renderStatistics();
+renderApp();
+initializeEvents();
